@@ -1,4 +1,4 @@
--- POTUZHNOMETR v1.3
+-- POTUZHNOMETR v1.4
 -- TI-Nspire CX (1st gen), Lua 5.1, API 2.0
 -- v1.1 fix: Del key did not work in the editor, because the
 -- handler was wrongly named on.backspace(). The correct TI
@@ -9,6 +9,20 @@
 -- serif numerals, mechanical counter window. Help screen
 -- shortened to 13 lines so it fits the 318x212 screen
 -- (in v1.2 it had 25 lines and the TRUE/FALSE help was cut off).
+-- v1.4: layout fixes for the real handheld so nothing overlaps:
+-- the counter window moved below the dial (in v1.3 it sat inside
+-- the arc and covered the needle and the 50% tick), the TRUE/FALSE
+-- score no longer collides with the footer, the help lines fit
+-- above the footer, the header got a safe gap between the title
+-- and the model line, BOOM! moved below it, and the menu rows got
+-- breathing room. All positions re-checked for real serif font
+-- metrics on the 318x212 CX screen.
+-- Same-day handheld fixes: the TRUE/FALSE labels moved above the
+-- dial and got smaller (16 -> 12), the counter window shrank
+-- (88x24 -> 72x22) and the verdict text auto-shrinks, so
+-- IZMERYAEM... can never reach the black window again.
+-- Also removed the DUMAEM.../TRUE!/FALSE!/? text from the middle
+-- of the TRUE/FALSE gauge - it did not belong there.
 -- Only ASCII / English alphabet, translit labels.
 -- A fun simulator: it does NOT measure anything real.
 platform.apiLevel = "2.0"
@@ -198,8 +212,8 @@ end
 
 local function drawHeader(gc, title)
     -- name plate: serif title + small model line, no blue bar
-    drawCenter(gc, title, 6, 15, true, C_INK[1], C_INK[2], C_INK[3], "serif")
-    drawCenter(gc, "MODEL CX-1 - EST. 1962", 24, 8, false,
+    drawCenter(gc, title, 5, 15, true, C_INK[1], C_INK[2], C_INK[3], "serif")
+    drawCenter(gc, "MODEL CX-1 - EST. 1962", 28, 8, false,
         C_MUTED[1], C_MUTED[2], C_MUTED[3], "serif")
 end
 
@@ -207,8 +221,8 @@ local function drawFooter(gc, line1, line2)
     gc:setColorRGB(C_MUTED[1], C_MUTED[2], C_MUTED[3])
     gc:setFont("sansserif", "r", 9)
     if line2 then
-        gc:drawString(line1, 28, H - 26, "top")
-        gc:drawString(line2, 28, H - 14, "top")
+        gc:drawString(line1, 28, H - 28, "top")
+        gc:drawString(line2, 28, H - 15, "top")
     else
         gc:drawString(line1, 28, H - 16, "top")
     end
@@ -219,18 +233,18 @@ end
 local menuFirst = 1
 
 local function drawMenu(gc)
-    drawHeader(gc, "POTUZHNOMETR v1.3")
-    drawLeft(gc, "VYBERI SHKALU:", 8, 36, 11, true,
+    drawHeader(gc, "POTUZHNOMETR v1.4")
+    drawLeft(gc, "VYBERI SHKALU:", 8, 40, 11, true,
         C_INK[1], C_INK[2], C_INK[3], "serif")
     -- show 5 items at a time, scroll when selection moves down
     if sel < menuFirst then menuFirst = sel end
     if sel > menuFirst + 4 then menuFirst = sel - 4 end
     if menuFirst > #meters - 4 and #meters > 5 then menuFirst = #meters - 4 end
     if menuFirst < 1 then menuFirst = 1 end
-    local y0 = 54
+    local y0 = 58
     for i = menuFirst, #meters do
         local m = meters[i]
-        local y = y0 + (i - menuFirst) * 26
+        local y = y0 + (i - menuFirst) * 25
         if y > H - 34 then break end
         if i == sel then
             gc:setColorRGB(C_PANEL_DARK[1], C_PANEL_DARK[2], C_PANEL_DARK[3])
@@ -251,8 +265,8 @@ end
 -- ---------- START SCREEN: TWO MODES ----------
 
 local function drawSelect(gc)
-    drawHeader(gc, "POTUZHNOMETR v1.3")
-    drawCenter(gc, "VYBERI REZHIM:", 40, 13, true,
+    drawHeader(gc, "POTUZHNOMETR v1.4")
+    drawCenter(gc, "VYBERI REZHIM:", 42, 13, true,
         C_INK[1], C_INK[2], C_INK[3], "serif")
     local items = {
         {title = "1. SHKALY", desc = "Potuzhnometr, Mangometr, Kotometr"},
@@ -282,8 +296,8 @@ end
 local function drawTF(gc)
     drawHeader(gc, "TRUE / FALSE")
     local cx = math.floor(W / 2)
-    local cy = 142
-    local r = 72
+    local cy = 138
+    local r = 68
 
     -- coloured arc ticks: left half green (TRUE), right half red (FALSE),
     -- a small orange strip at the top, like the picture
@@ -315,38 +329,30 @@ local function drawTF(gc)
     gc:setColorRGB(C_BRASS[1], C_BRASS[2], C_BRASS[3])
     gc:fillArc(cx - 6, cy - 6, 12, 12, 0, 360)
 
-    -- result text inside the gauge
-    if tfSpinning then
-        drawCenter(gc, "DUMAEM...", 96, 14, true,
-            C_MUTED[1], C_MUTED[2], C_MUTED[3], "serif")
-    elseif tfResult == "TRUE" then
-        drawCenter(gc, "TRUE!", 96, 18, true,
-            C_GREEN[1], C_GREEN[2], C_GREEN[3], "serif")
-    elseif tfResult == "FALSE" then
-        drawCenter(gc, "FALSE!", 96, 18, true,
-            C_RED[1], C_RED[2], C_RED[3], "serif")
-    else
-        drawCenter(gc, "?", 96, 18, true,
-            C_MUTED[1], C_MUTED[2], C_MUTED[3], "serif")
-    end
+    -- (the old DUMAEM... / TRUE! / FALSE! / ? text that used to sit
+    -- inside the gauge was removed: it cluttered the middle of the
+    -- screen. The needle position, the coloured TRUE/FALSE labels
+    -- above the dial and the score line below are the result
+    -- indicators now)
 
-    -- TRUE / FALSE labels, the result one is coloured
+    -- TRUE / FALSE labels above the dial, smaller now,
+    -- the result one is coloured
     if tfResult == "TRUE" then
-        drawLeft(gc, "TRUE", 16, cy + 4, 16, true,
+        drawLeft(gc, "TRUE", 20, 52, 12, true,
             C_GREEN[1], C_GREEN[2], C_GREEN[3], "serif")
     else
-        drawLeft(gc, "TRUE", 16, cy + 4, 16, true,
+        drawLeft(gc, "TRUE", 20, 52, 12, true,
             C_INK[1], C_INK[2], C_INK[3], "serif")
     end
     if tfResult == "FALSE" then
-        drawLeft(gc, "FALSE", W - 76, cy + 4, 16, true,
+        drawLeft(gc, "FALSE", W - 72, 52, 12, true,
             C_RED[1], C_RED[2], C_RED[3], "serif")
     else
-        drawLeft(gc, "FALSE", W - 76, cy + 4, 16, true,
+        drawLeft(gc, "FALSE", W - 72, 52, 12, true,
             C_INK[1], C_INK[2], C_INK[3], "serif")
     end
 
-    drawCenter(gc, "TRUE: " .. tfTrue .. "    FALSE: " .. tfFalse, 176, 11, true,
+    drawCenter(gc, "TRUE: " .. tfTrue .. "    FALSE: " .. tfFalse, 166, 11, true,
         C_INK[1], C_INK[2], C_INK[3], "serif")
     drawFooter(gc, "Enter: KRUTIT   R: sbros scheta", "Esc: nazad k vyboru rezhima")
 end
@@ -366,8 +372,8 @@ local function drawMeasure(gc)
     local m = cur()
     drawHeader(gc, m.name)
     local cx = math.floor(W / 2)
-    local cy = 158
-    local r = 74
+    local cy = math.min(146, H - 66)
+    local r = 60
     local p = pct()
     local pShow = clamp(p, 0, 100)
 
@@ -393,14 +399,15 @@ local function drawMeasure(gc)
     -- tick labels, serif like on an old dial
     gc:setColorRGB(C_MUTED[1], C_MUTED[2], C_MUTED[3])
     gc:setFont("serif", "b", 11)
-    gc:drawString("0", cx - r - 2, cy - 6, "top")
-    gc:drawString("100", cx + r - 18, cy - 6, "top")
-    gc:drawString(tostring(m.max), cx - 8, cy - r - 14, "top")
+    gc:drawString("0", cx - r - 14, cy - 5, "top")
+    gc:drawString("100", cx + r + 4, cy - 5, "top")
+    drawCenter(gc, tostring(m.max), cy - r - 16, 11, true,
+        C_MUTED[1], C_MUTED[2], C_MUTED[3], "serif")
 
     -- needle, ink black with a brass hub
     local ang = math.rad(180 - pShow * 1.8)
-    local nx = cx + math.floor((r - 14) * math.cos(ang) + 0.5)
-    local ny = cy - math.floor((r - 14) * math.sin(ang) + 0.5)
+    local nx = cx + math.floor((r - 12) * math.cos(ang) + 0.5)
+    local ny = cy - math.floor((r - 12) * math.sin(ang) + 0.5)
     local cr, cg, cb = zoneColor(p, m)
     gc:setColorRGB(C_INK[1], C_INK[2], C_INK[3])
     gc:setPen("thick", "smooth")
@@ -409,23 +416,43 @@ local function drawMeasure(gc)
     gc:setColorRGB(C_BRASS[1], C_BRASS[2], C_BRASS[3])
     gc:fillArc(cx - 6, cy - 6, 12, 12, 0, 360)
 
-    -- mechanical counter window with the value
+    -- mechanical counter window with the value, below the dial
+    -- (kept small so the verdict text never touches it)
     local valStr = tostring(value) .. " " .. m.unit
+    local wy = cy + 10
+    local wwid, whei = 72, 22
+    local wleft = cx - math.floor(wwid / 2)
     gc:setColorRGB(C_WIN[1], C_WIN[2], C_WIN[3])
-    gc:fillRect(cx - 48, 92, 96, 26)
+    gc:fillRect(wleft, wy, wwid, whei)
     gc:setColorRGB(C_BRASS[1], C_BRASS[2], C_BRASS[3])
-    gc:drawRect(cx - 48, 92, 96, 26)
-    drawCenter(gc, valStr, 95, 16, true,
-        C_WIN_TEXT[1], C_WIN_TEXT[2], C_WIN_TEXT[3], "serif")
-    drawCenter(gc, string.format("%d%%", math.floor(p + 0.5)), 122, 12, true,
-        C_INK[1], C_INK[2], C_INK[3], "serif")
+    gc:drawRect(wleft, wy, wwid, whei)
+    -- shrink the font until the value fits into the window
+    local vfs = 12
+    gc:setFont("serif", "b", vfs)
+    while vfs > 8 and textWidth(gc, valStr) > wwid - 8 do
+        vfs = vfs - 1
+        gc:setFont("serif", "b", vfs)
+    end
+    gc:setColorRGB(C_WIN_TEXT[1], C_WIN_TEXT[2], C_WIN_TEXT[3])
+    local vwid = textWidth(gc, valStr)
+    gc:drawString(valStr, math.floor((W - vwid) / 2), wy + 3, "top")
 
-    -- verdict / status, stamped in red when critical
+    -- verdict / status on the left, percent on the right,
+    -- stamped in red when critical; the verdict font shrinks
+    -- so long words like IZMERYAEM... never reach the window
     local vt = verdictText(p)
     local vr, vg, vb = C_INK[1], C_INK[2], C_INK[3]
     if exploded then vr, vg, vb = 178, 34, 34
     elseif p >= m.crit then vr, vg, vb = 178, 34, 34 end
-    drawCenter(gc, vt, 168, 13, true, vr, vg, vb, "serif")
+    local vts = 12
+    gc:setFont("serif", "b", vts)
+    while vts > 8 and textWidth(gc, vt) > wleft - 16 do
+        vts = vts - 1
+        gc:setFont("serif", "b", vts)
+    end
+    drawLeft(gc, vt, 8, cy + 15, vts, true, vr, vg, vb, "serif")
+    drawLeft(gc, string.format("%d%%", math.floor(p + 0.5)), W - 46, cy + 15, 12, true,
+        C_INK[1], C_INK[2], C_INK[3], "serif")
 
     -- explosion animation
     if exploded then
@@ -441,7 +468,7 @@ local function drawMeasure(gc)
             gc:drawLine(x1, y1, x2, y2)
         end
         gc:setPen("thin", "smooth")
-        drawCenter(gc, "BOOM!", 36, 24, true, 220, 0, 0)
+        drawCenter(gc, "BOOM!", 40, 20, true, 220, 0, 0)
     end
 
     if measuring then
@@ -530,30 +557,26 @@ end
 
 local function drawHelp(gc)
     drawHeader(gc, "POMOSCH")
-    -- exactly 13 lines: that is all that fits the 318x212 screen
-    -- (v1.2 had 25 lines and the TRUE/FALSE help was cut off)
+    -- 9 wide lines at 15px spacing: the block runs from y=40
+    -- (below the header) to y~174, safely above the footer
     local lines = {
-        "Eto shutochny simulator,",
-        "on nichego ne izmeryaet",
-        "po-nastoyaschemu.",
-        "Dva rezhima: SHKALY",
-        "i TRUE / FALSE.",
-        "MENU: N - novaya, E -",
-        "redakt., D - udalit.",
-        "Del - steret bukvu.",
-        "IZMERENIE: Enter -",
-        "start/stop, Up - podkachat.",
-        "TRUE/FALSE: Enter -",
-        "krutit, R - sbros scheta.",
-        "Esc - nazad.",
+        "Eto shutochny simulator: on",
+        "nichego ne izmeryaet.",
+        "Rezhimy: SHKALY i TRUE/FALSE.",
+        "MENU: N - novaya, E - redakt.,",
+        "D - udalit, Del - steret.",
+        "IZMERENIE: Enter - start/stop,",
+        "Up - podkachat, R - sbros.",
+        "TRUE/FALSE: Enter - krutit,",
+        "R - sbros scheta. Esc - nazad.",
     }
-    local y = 36
-    gc:setFont("serif", "r", 11)
+    local y = 40
+    gc:setFont("serif", "r", 10)
     gc:setColorRGB(C_INK[1], C_INK[2], C_INK[3])
     for i = 1, #lines do
+        if y > H - 30 then break end
         gc:drawString(lines[i], 10, y, "top")
-        y = y + 13
-        if y > H - 20 then break end
+        y = y + 15
     end
     drawFooter(gc, "Esc: nazad v menju")
 end
@@ -897,11 +920,11 @@ end
 function on.mouseDown(x, y)
     init()
     if screen == "select" then
-        if y >= 60 and y < 104 then
+        if y >= 58 and y < 110 then
             topSel = 1
             screen = "scales"
             mode = "menu"
-        elseif y >= 114 and y < 158 then
+        elseif y >= 110 and y < 162 then
             topSel = 2
             screen = "tf"
             tfAngle = 90
@@ -910,7 +933,7 @@ function on.mouseDown(x, y)
     elseif screen == "tf" then
         if y > H - 34 then startTF() end
     elseif mode == "menu" then
-        local idx = math.floor((y - 50) / 26) + menuFirst
+        local idx = math.floor((y - 52) / 25) + menuFirst
         if idx >= 1 and idx <= #meters then
             if sel == idx then
                 value = 0
